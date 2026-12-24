@@ -1,0 +1,3 @@
+SUBSYSTEM=="leds", KERNEL=="mt6360_flash_ch1", RUN+="/bin/chmod 0666 /sys/class/leds/mt6360_flash_ch1/brightness"
+SUBSYSTEM=="leds", KERNEL=="mt6360_flash_ch2", RUN+="/bin/chmod 0666 /sys/class/leds/mt6360_flash_ch2/brightness"
+ACTION=="add|change", SUBSYSTEM=="flashlight_core", KERNEL=="flashlight", RUN+="/bin/chmod 0666 /sys/class/flashlight_core/flashlight/flashlight_torch"

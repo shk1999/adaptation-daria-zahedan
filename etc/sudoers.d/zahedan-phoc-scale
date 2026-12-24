@@ -1,0 +1,1 @@
+droidian ALL=(root) NOPASSWD: /usr/lib/adaptation-daria-zahedan/set-phoc-scale.sh *

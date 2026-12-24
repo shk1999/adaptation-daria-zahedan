@@ -1,0 +1,7 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_installsystemd:
+	dh_installsystemd -padaptation-daria-zahedan-configs --name=droidian-device-hacks droidian-device-hacks.service --no-start

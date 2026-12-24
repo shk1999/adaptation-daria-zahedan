@@ -1,0 +1,6 @@
+# Disable conflicting AIDL audio HAL on Halium 16 (single-open /dev/ccci_aud).
+# PulseAudio loads the audio HAL itself.
+service vendor.audio-hal-aidl /vendor/bin/hw/android.hardware.audio.service-aidl.mediatek_HYBRIS_DISABLED
+    disabled
+    oneshot
+    override

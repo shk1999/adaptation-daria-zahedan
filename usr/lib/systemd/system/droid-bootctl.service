@@ -1,0 +1,12 @@
+[Unit]
+Description=Mark active A/B boot slot successful via Android bootctl
+After=lxc@android.service android_boot_completed.service
+Wants=lxc@android.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for i in $(seq 1 30); do lxc-attach -n android -- /system/bin/bootctl mark-boot-successful 2>/dev/null && exit 0; sleep 1; done; exit 0'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

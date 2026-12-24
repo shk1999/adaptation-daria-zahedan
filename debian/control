@@ -1,0 +1,27 @@
+Source: adaptation-daria-zahedan
+Maintainer: Daria Bond I Droidian Port <dev@local>
+Section: metapackages
+Priority: optional
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+
+Package: adaptation-daria-zahedan
+Architecture: arm64
+Depends: ${misc:Depends},
+         adaptation-hybris-api34-phone | adaptation-hybris-api33-phone,
+         adaptation-daria-zahedan-configs,
+         droidian-quirks-full-resize,
+         droidian-camera
+Description: adaptation-daria-zahedan - meta
+ Daria Bond I (zahedan) / Volla Phone Quintus (algiz) Halium 16 (Linux 6.6)
+ adaptation metapackage.
+
+Package: adaptation-daria-zahedan-configs
+Architecture: arm64
+Depends: ${misc:Depends},
+         adaptation-daria-zahedan (= ${binary:Version}),
+         bsdextrautils
+Description: Daria Bond I (zahedan) specific adaptation configs
+ Device-specific configs for MT6877 Halium 16 / Linux 6.6.138 (gbinder,
+ AIDL oFono, modules-load order, modprobe blacklists, bluebinder vhci,
+ udev rules, Phosh backlight quirk, vendor init overrides).

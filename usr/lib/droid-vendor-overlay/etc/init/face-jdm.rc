@@ -1,0 +1,5 @@
+# Disable conflicting face HAL missing libcamera_metadata.so in vendor namespace
+service vendor.face-jdm /vendor/bin/hw/vendor.bst.hardware.biometrics.face.jdm-service_DISABLED
+    disabled
+    oneshot
+    override

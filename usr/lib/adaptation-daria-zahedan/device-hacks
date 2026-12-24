@@ -1,0 +1,57 @@
+#!/bin/sh
+
+export HYBRIS_LD_LIBRARY_PATH="/android/system/lib64/bootstrap:/android/apex/com.android.runtime/lib64/bionic:/android/system/lib64"
+
+# Ensure cfg80211/mac80211 are loaded before WLAN init (MT6877 6.6 vendor_dlkm)
+modprobe cfg80211 2>/dev/null || insmod /android/vendor_dlkm/lib/modules/cfg80211.ko 2>/dev/null || true
+modprobe mac80211 2>/dev/null || insmod /android/vendor_dlkm/lib/modules/mac80211.ko 2>/dev/null || true
+
+# Wait for the property system to be up.
+while [ ! -e /dev/socket/property_service ]; do sleep 0.1; done
+
+# Wait for nvram to be loaded.
+while [ "$(getprop vendor.service.nvram_init)" != "Ready" ]; do sleep 0.2; done
+
+# Load device-specific connectivity kernel modules (after zahedan-apex-setup stages /lib/firmware)
+modprobe connfem 2>/dev/null || true
+modprobe conninfra 2>/dev/null || true
+modprobe wmt_chrdev_wifi_connac2 2>/dev/null || modprobe wmt_chrdev_wifi 2>/dev/null || true
+modprobe wlan_drv_gen4m_6877 2>/dev/null || insmod /lib/modules/$(uname -r)/extra/vendor/mediatek/kernel_modules/connectivity/wlan/core/gen4m/build/connac2x/6877/wlan_drv_gen4m_6877.ko 2>/dev/null || true
+modprobe bt_drv_6877 2>/dev/null || true
+modprobe gps_drv_dl_v030 2>/dev/null || modprobe gps_drv 2>/dev/null || true
+modprobe fmradio_drv_connac2x 2>/dev/null || true
+
+# Silence verbose wlan debug logging down to errors/warnings
+if [ -w /proc/net/wlan/dbgLevel ]; then
+    printf '0xFF:0x03' > /proc/net/wlan/dbgLevel || true
+fi
+
+# Enable Wi-Fi STA (wlan0) and AP/Hotspot (ap0) simultaneously on MT6877 connac2x
+if [ -e /dev/wmtWifi ]; then
+    echo A > /dev/wmtWifi || true
+fi
+
+setprop wifi.interface wlan0
+
+# Enable WoWLAN to avoid network disconnect before suspend
+i=0
+while [ ! -e /sys/class/ieee80211/phy0 ] && [ "$i" -lt 30 ]; do
+    sleep 1
+    i=$((i + 1))
+done
+if [ -e /sys/class/ieee80211/phy0 ]; then
+    iw phy phy0 wowlan enable magic-packet || true
+fi
+
+# Ensure MT6877 UDC is in USB peripheral device mode for ConfigFS USB networking/MTP
+if [ -w /sys/class/udc/11201000.usb0/device/mode ]; then
+    echo 1 > /sys/class/udc/11201000.usb0/device/mode || true
+fi
+
+# Disable VoLTE until vendor IMS services are wired up (improves LTE stability)
+setprop persist.vendor.mtk.volte.enable 0
+
+# Maximize CPU responsiveness for gaming and Waydroid workloads
+for gov in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do
+    [ -w "$gov" ] && echo performance > "$gov" || true
+done

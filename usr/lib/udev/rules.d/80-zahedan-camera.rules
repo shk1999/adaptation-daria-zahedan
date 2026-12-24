@@ -1,0 +1,2 @@
+ACTION=="add|change", KERNEL=="camera-*|camera_eeprom*|kd_camera*|seninf|ccu|MAINAF|MAIN2AF|MAIN3AF|SUBAF|FM50AF|CAM_CAL_DRV|vpu|apusys|flashlight|video*|media*|v4l-subdev*|vcu|mtk_hcp", OWNER="system", GROUP="android_camera", MODE="0660"
+ACTION=="add|change", KERNEL=="MTK_SMI", OWNER="media", GROUP="android_media", MODE="0660"

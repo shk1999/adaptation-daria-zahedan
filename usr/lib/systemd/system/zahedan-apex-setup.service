@@ -1,0 +1,12 @@
+[Unit]
+Description=Stage Android 16 APEX libs and firmware for host audio and connectivity
+After=lxc@android.service
+Before=android_boot_completed.service phosh.service bluebinder.service ofono.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /usr/lib/adaptation-daria-zahedan/zahedan-apex-setup.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=android_boot_completed.service multi-user.target

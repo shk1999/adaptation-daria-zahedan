@@ -1,0 +1,12 @@
+[Unit]
+Description=Zahedan first-boot packages setup (OpenSSH & AppArmor)
+After=local-fs.target systemd-user-sessions.service
+ConditionPathIsDirectory=/usr/lib/zahedan-pkgcache
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'printf "#!/bin/sh\nexit 101\n" > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d && DEBIAN_FRONTEND=noninteractive dpkg -i /usr/lib/zahedan-pkgcache/*.deb; rm -f /usr/sbin/policy-rc.d; systemctl --no-block enable ssh.service && systemctl --no-block start ssh.service && rm -rf /usr/lib/zahedan-pkgcache'
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+adaptation-daria-zahedan (16.0.1) droidian; urgency=medium
+
+  * Initial Halium 16 / Linux 6.6.138 adaptation for Daria Bond I (zahedan)
+    and Volla Phone Quintus (algiz).
+  * Updated gbinder ApiLevel=36 and oFono binder AIDL config for MT6877.
+  * Added MT6877 6.6 vendor_dlkm modules-load list and watchdog blacklists.
+  * Added bluebinder hci_vhci drop-in, USB audio udev rule, and vendor init
+    overrides (audio AIDL HAL disable, vndservicemanager stub preload).
+  * Added waydroid-fullscreen helper to cleanly relaunch stale Waydroid
+    sessions and preserve 1080x2400 full-screen calibration.
+
+ -- Daria Bond I Droidian Port <dev@local>  Mon, 21 Dec 2026 03:45:00 +0330
