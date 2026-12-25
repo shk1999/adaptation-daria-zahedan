@@ -1,12 +1,12 @@
 [Unit]
-Description=Zahedan first-boot packages setup (OpenSSH & AppArmor)
+Description=Zahedan/Algiz first-boot packages, schemas & dconf setup
 After=local-fs.target systemd-user-sessions.service
-ConditionPathIsDirectory=/usr/lib/zahedan-pkgcache
+ConditionPathExists=!/var/lib/zahedan-firstboot-done
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'printf "#!/bin/sh\nexit 101\n" > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d && DEBIAN_FRONTEND=noninteractive dpkg -i /usr/lib/zahedan-pkgcache/*.deb; rm -f /usr/sbin/policy-rc.d; systemctl --no-block enable ssh.service && systemctl --no-block start ssh.service && rm -rf /usr/lib/zahedan-pkgcache'
+ExecStart=/bin/sh -c 'if [ -d /usr/lib/zahedan-pkgcache ]; then printf "#!/bin/sh\nexit 101\n" > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d && DEBIAN_FRONTEND=noninteractive dpkg -i /usr/lib/zahedan-pkgcache/*.deb; rm -f /usr/sbin/policy-rc.d; rm -rf /usr/lib/zahedan-pkgcache; fi; systemctl --no-block enable ssh.service 2>/dev/null || true; systemctl --no-block start ssh.service 2>/dev/null || true; glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true; dconf update 2>/dev/null || true; mkdir -p /var/lib && touch /var/lib/zahedan-firstboot-done'
 
 [Install]
 WantedBy=multi-user.target

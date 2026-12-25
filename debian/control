@@ -21,7 +21,7 @@ Architecture: arm64
 Depends: ${misc:Depends},
          adaptation-daria-zahedan (= ${binary:Version}),
          bsdextrautils
-Description: Daria Bond I (zahedan) specific adaptation configs
+Description: Daria Bond I (zahedan) & Volla Phone Quintus (algiz) adaptation configs
  Device-specific configs for MT6877 Halium 16 / Linux 6.6.138 (gbinder,
  AIDL oFono, modules-load order, modprobe blacklists, bluebinder vhci,
- udev rules, Phosh backlight quirk, vendor init overrides).
+ udev rules, Phosh scale persistence & notch quirk, Waydroid display helper).
