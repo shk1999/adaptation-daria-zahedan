@@ -1,12 +1,13 @@
 [Unit]
 Description=Zahedan/Algiz first-boot packages, schemas & dconf setup
-After=local-fs.target systemd-user-sessions.service
+After=local-fs.target
+Before=ssh.service sshd.service phosh.service
 ConditionPathExists=!/var/lib/zahedan-firstboot-done
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'if [ -d /usr/lib/zahedan-pkgcache ]; then printf "#!/bin/sh\nexit 101\n" > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d && DEBIAN_FRONTEND=noninteractive dpkg -i /usr/lib/zahedan-pkgcache/*.deb; rm -f /usr/sbin/policy-rc.d; rm -rf /usr/lib/zahedan-pkgcache; fi; systemctl --no-block enable ssh.service 2>/dev/null || true; systemctl --no-block start ssh.service 2>/dev/null || true; glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true; dconf update 2>/dev/null || true; mkdir -p /var/lib && touch /var/lib/zahedan-firstboot-done'
+ExecStart=/bin/sh -c '{ rc=0; if [ -d /usr/lib/zahedan-pkgcache ]; then printf "#!/bin/sh\nexit 101\n" > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d && UCF_FORCE_CONFFOLD=1 DEBIAN_FRONTEND=noninteractive dpkg -i --force-confdef --force-confold /usr/lib/zahedan-pkgcache/*.deb || rc=$?; UCF_FORCE_CONFFOLD=1 DEBIAN_FRONTEND=noninteractive dpkg --configure -a --force-confdef --force-confold || rc=$?; rm -f /usr/sbin/policy-rc.d; [ "$rc" -eq 0 ] && rm -rf /usr/lib/zahedan-pkgcache; fi; mkdir -p /run/sshd; command -v ssh-keygen >/dev/null 2>&1 && ssh-keygen -A || true; systemctl daemon-reload 2>/dev/null || true; systemctl enable ssh.service 2>/dev/null || true; systemctl --no-block start ssh.service 2>/dev/null || true; glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true; dconf update 2>/dev/null || true; [ "$rc" -eq 0 ] && mkdir -p /var/lib && touch /var/lib/zahedan-firstboot-done; exit "$rc"; } >> /var/log/zahedan-firstboot.log 2>&1'
 
 [Install]
 WantedBy=multi-user.target
