@@ -1,0 +1,61 @@
+name: Build adaptation-daria-zahedan (.deb)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish .deb packages to GitHub Release"
+        type: boolean
+        default: true
+
+concurrency:
+  group: adaptation-deb-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-deb:
+    name: Build arm64 adaptation .deb packages
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout adaptation-daria-zahedan
+        uses: actions/checkout@v4
+
+      - name: Install deb build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            debhelper dpkg-dev binutils-aarch64-linux-gnu apt-utils
+
+      - name: Build arm64 .deb packages
+        run: |
+          dpkg-buildpackage -us -uc -d -aarm64 -b
+          mkdir -p out-debs
+          mv -f ../adaptation-daria-zahedan*.deb out-debs/
+          (cd out-debs && dpkg-scanpackages -m . /dev/null | tee Packages | gzip -9c > Packages.gz && sha256sum *.deb > SHA256SUMS)
+          ls -lh out-debs/
+
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: adaptation-daria-zahedan-debs
+          path: out-debs/*
+          retention-days: 30
+
+      - name: Publish adaptation-latest release
+        if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || inputs.publish_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'adaptation-latest' }}
+          name: "Droidian Adaptation Packages — Daria Bond I (zahedan) & Volla Quintus (algiz)"
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          files: out-debs/*
