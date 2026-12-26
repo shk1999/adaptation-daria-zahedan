@@ -1,7 +1,7 @@
 [Unit]
 Description=Zahedan/Algiz first-boot packages, schemas & dconf setup
 After=local-fs.target
-Before=ssh.service sshd.service phosh.service
+Before=ssh.service sshd.service
 ConditionPathExists=!/var/lib/zahedan-firstboot-done
 
 [Service]
