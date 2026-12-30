@@ -1,3 +1,10 @@
+adaptation-daria-zahedan (16.0.3) droidian; urgency=medium
+
+  * Add an opt-in, checksum-verified Mali overlay for Waydroid MAINLINE.
+  * Match fullscreen verification to the guest render scale.
+
+ -- Daria Bond I Droidian Port <dev@local>  Thu, 31 Dec 2026 01:30:00 +0330
+
 adaptation-daria-zahedan (16.0.2) droidian; urgency=medium
 
   * Retry sensor HAL readiness before starting sensorfwd and wait for

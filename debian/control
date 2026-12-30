@@ -20,7 +20,9 @@ Package: adaptation-daria-zahedan-configs
 Architecture: arm64
 Depends: ${misc:Depends},
          adaptation-daria-zahedan (= ${binary:Version}),
-         bsdextrautils
+         bsdextrautils,
+         python3 (>= 3.11),
+         ca-certificates
 Description: Daria Bond I (zahedan) & Volla Phone Quintus (algiz) adaptation configs
  Device-specific configs for MT6877 Halium 16 / Linux 6.6.138 (gbinder,
  AIDL oFono, modules-load order, modprobe blacklists, bluebinder vhci,

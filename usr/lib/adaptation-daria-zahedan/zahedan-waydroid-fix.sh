@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Ensure Waydroid on Halium Android 15 (zahedan/algiz) uses anbox-* binder
-nodes, keeps its MAINLINE ANGLE/Pastel EGL stack, and enables the stub
-sensors HAL so SystemServer does not block waiting for sensorservice."""
-
+"""Configure Waydroid binder nodes, MAINLINE graphics and the sensor stub."""
 import configparser
 import os
 import re
+from pathlib import Path
+
+import zahedan_mali as mali
 
 WAYDROID_HELPERS = "/usr/lib/waydroid/tools/helpers"
 IMAGES_PY = os.path.join(WAYDROID_HELPERS, "images.py")
@@ -68,12 +68,14 @@ def patch_config():
     if cp["waydroid"].get("vendor_type") == "MAINLINE":
         if "properties" not in cp:
             cp["properties"] = {}
-        for key, val in [
-            ("ro.hardware.egl", "angle"),
-            ("ro.hardware.vulkan", "pastel"),
-            ("ro.hardware.gralloc", "default"),
-            ("waydroid.stub_sensors_hal", "true"),
-        ]:
+        root = Path(CFG_PATH).parent
+        state = mali.profile(root)
+        props = mali.graphics(state)
+        if state or "ro.vendor.waydroid.render_percent" in cp["properties"]:
+            mali.update_base(root, props)
+        if not state and cp["properties"].pop("ro.vendor.waydroid.render_percent", None) is not None:
+            changed = True
+        for key, val in props.items():
             if cp["properties"].get(key) != val:
                 cp["properties"][key] = val
                 changed = True
