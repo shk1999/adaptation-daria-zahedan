@@ -1,12 +1,8 @@
 #!/bin/sh
 # Keep the Waydroid UI matched to the Daria Bond I 1080x2400 host panel.
 #
-# Waydroid's HWC sizes the Android display as:
-#   waydroid.display_width/height = persist.waydroid.width/height * display_scale
-# With persist.waydroid.width=360, persist.waydroid.height=800 and the
-# pristine phosh package's phoc.ini [output:HWCOMPOSER-1] scale=3, a fresh
-# session calibrates to 1080x2400 (ro.sf.lcd_density=477).
-#
+# Logical dimensions follow Phosh. The optional Mali profile scales only
+# Android's buffers, so the window still occupies the same logical area.
 # After a phosh restart, the old Waydroid session can remain tracked by the
 # root container service, causing "RuntimeError: Already tracking a session".
 # This helper cleanly stops that stale session and relaunches show-full-ui as
@@ -61,6 +57,8 @@ detect_phosh_scale() {
     fi
     [ -n "$sc" ] || sc=2.5
     eval "$(python3 - "$sc" "$EXPECTED_WIDTH" "$EXPECTED_HEIGHT" <<'PY'
+import json
+from pathlib import Path
 import sys
 s = float(sys.argv[1])
 w, h = int(sys.argv[2]), int(sys.argv[3])
@@ -68,12 +66,15 @@ if s < 1.0 or s > 4.0:
     s = 2.5
 print(f"ANDROID_WIDTH={round(w/s)}")
 print(f"ANDROID_HEIGHT={round(h/s)}")
-print(f"EXPECTED_SCALE={s:.6f}")
+profile = Path("/var/lib/waydroid/zahedan-mali.json")
+percent = json.loads(profile.read_text())["percent"] if profile.exists() else 100
+scale = s * percent / 100
+print(f"EXPECTED_SCALE={scale:.6f}")
+print(f"EXPECTED_WIDTH={int(round(w/s) * scale)}")
+print(f"EXPECTED_HEIGHT={int(round(h/s) * scale)}")
 PY
 )"
 }
-detect_phosh_scale
-
 log() {
     printf 'waydroid-fullscreen: %s\n' "$*" >&2
 }
@@ -87,6 +88,8 @@ run_as_user() {
         PULSE_RUNTIME_PATH="$PULSE_PATH" \
         "$@"
 }
+
+detect_phosh_scale
 
 lxc_state() {
     lxc-info -P "$LXC_PATH" -n "$LXC_NAME" -s 2>/dev/null | awk '/State:/ {print $2; exit}'
@@ -257,7 +260,7 @@ if [ "$ACTION" = "ensure" ] && ui_running && [ "$(lxc_state)" = "RUNNING" ]; the
     if android_ready; then
         ensure_props || exit 1
         if [ "$PROP_CHANGED" -eq 0 ] && verify_display; then
-            log "already full-screen (1080x2400, scale 3.0)"
+            log "already full-screen (${EXPECTED_WIDTH}x${EXPECTED_HEIGHT}, scale $EXPECTED_SCALE)"
             show_summary
             exit 0
         fi
@@ -274,12 +277,12 @@ if ! verify_display; then
     log "display not calibrated after first relaunch; retrying once"
     do_relaunch || exit 1
     if ! verify_display; then
-        log "Waydroid display is still not 1080x2400; check phoc.ini HWCOMPOSER-1 scale=3 and persistent props"
+        log "check Phosh scale, guest composer and persistent size properties"
         show_summary >&2
         exit 1
     fi
 fi
 
-log "Waydroid is full-screen (1080x2400, scale 3.0)"
+log "Waydroid is full-screen (${EXPECTED_WIDTH}x${EXPECTED_HEIGHT}, scale $EXPECTED_SCALE)"
 show_summary
 exit 0
