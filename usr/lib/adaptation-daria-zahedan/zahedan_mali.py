@@ -1,14 +1,17 @@
 """Opt-in Waydroid MAINLINE graphics overlay for the MT6877 port."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import configparser
 import hashlib
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.request
 
 ROOT = Path("/var/lib/waydroid")
@@ -32,19 +35,34 @@ def manifest(name):
         yield relative, checksum
 
 
+def download(relative, target):
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(URL + relative, timeout=120) as src, target.open("wb") as out:
+                shutil.copyfileobj(src, out)
+            return
+        except (OSError, HTTPException) as exc:
+            if attempt == 3:
+                raise OSError(f"Download failed for {relative}: {exc}") from exc
+            time.sleep(2 ** attempt)
+
+
 def stage(dest, source, composer):
+    def copy(entry):
+        relative, expected = entry
+        target = dest / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if base is None:
+            download(relative, target)
+        else:
+            shutil.copyfile(base / relative, target)
+        if digest(target) != expected:
+            raise ValueError(f"SHA-256 mismatch for {manifest_name} entry {relative}")
+        target.chmod(0o755 if relative.startswith("bin/") else 0o644)
+
     for manifest_name, base in (("host.sha256", HOST), ("vendor.sha256", source)):
-        for relative, expected in manifest(manifest_name):
-            target = dest / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if base is None:
-                with urllib.request.urlopen(URL + relative, timeout=120) as src, target.open("wb") as out:
-                    shutil.copyfileobj(src, out)
-            else:
-                shutil.copyfile(base / relative, target)
-            if digest(target) != expected:
-                raise ValueError(f"SHA-256 mismatch for {manifest_name} entry {relative}")
-            target.chmod(0o755 if relative.startswith("bin/") else 0o644)
+        with ThreadPoolExecutor(max_workers=4 if base is None else 1) as pool:
+            list(pool.map(copy, manifest(manifest_name)))
 
     xml = dest / "etc/vintf/manifest/zahedan_graphics.xml"
     xml.parent.mkdir(parents=True, exist_ok=True)

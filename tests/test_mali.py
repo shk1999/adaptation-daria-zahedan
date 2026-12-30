@@ -108,3 +108,13 @@ class MaliTests(unittest.TestCase):
         mali.install(self.root, self.source, composer, 80)
         self.assertEqual(self.props()["ro.vendor.waydroid.render_percent"], "80")
         self.assertIn("ro.vendor.waydroid.render_percent=80", self.base.read_text())
+
+    def test_transient_download_failure(self):
+        from io import BytesIO
+        target = self.root / "download"
+        attempts = [ConnectionResetError(), BytesIO(b"driver")]
+        with patch.object(mali.urllib.request, "urlopen", side_effect=attempts), \
+                patch.object(mali.time, "sleep") as sleep:
+            mali.download("lib64/driver", target)
+        sleep.assert_called_once_with(1)
+        self.assertEqual(target.read_bytes(), b"driver")
