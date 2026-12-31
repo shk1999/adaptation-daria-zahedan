@@ -1,3 +1,10 @@
+adaptation-daria-zahedan (16.0.4) droidian; urgency=medium
+
+  * Switch GSK_RENDERER to gl now that libhybris handles
+    eglSwapBuffersWithDamageKHR on Wayland.
+
+ -- Daria Bond I Droidian Port <dev@local>  Thu, 31 Dec 2026 04:46:00 +0330
+
 adaptation-daria-zahedan (16.0.3) droidian; urgency=medium
 
   * Add an opt-in, checksum-verified Mali overlay for Waydroid MAINLINE.
