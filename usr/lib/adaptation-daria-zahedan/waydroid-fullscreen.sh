@@ -57,8 +57,6 @@ detect_phosh_scale() {
     fi
     [ -n "$sc" ] || sc=2.5
     eval "$(python3 - "$sc" "$EXPECTED_WIDTH" "$EXPECTED_HEIGHT" <<'PY'
-import json
-from pathlib import Path
 import sys
 s = float(sys.argv[1])
 w, h = int(sys.argv[2]), int(sys.argv[3])
@@ -66,12 +64,6 @@ if s < 1.0 or s > 4.0:
     s = 2.5
 print(f"ANDROID_WIDTH={round(w/s)}")
 print(f"ANDROID_HEIGHT={round(h/s)}")
-profile = Path("/var/lib/waydroid/zahedan-mali.json")
-percent = json.loads(profile.read_text())["percent"] if profile.exists() else 100
-scale = s * percent / 100
-print(f"EXPECTED_SCALE={scale:.6f}")
-print(f"EXPECTED_WIDTH={int(round(w/s) * scale)}")
-print(f"EXPECTED_HEIGHT={int(round(h/s) * scale)}")
 PY
 )"
 }
@@ -214,14 +206,27 @@ show_summary() {
     echo "  wm size: $(android_cmd /system/bin/wm size | tr -d '\r' | tr '\n' ' ')"
 }
 
+ensure_window_fullscreen() {
+    if ! run_as_user timeout 10 wlrctl toplevel waitfor app_id:Waydroid >/dev/null 2>&1; then
+        log "Waydroid window did not appear"
+        return 1
+    fi
+    if ! run_as_user timeout 5 wlrctl toplevel fullscreen app_id:Waydroid >/dev/null 2>&1; then
+        log "could not fullscreen the Waydroid window"
+        return 1
+    fi
+}
+
 verify_display() {
     dw=$(android_prop waydroid.display_width)
     dh=$(android_prop waydroid.display_height)
     ds=$(android_prop waydroid.display_scale)
     wm=$(android_cmd /system/bin/wm size | tr -d '\r' | awk '/Physical size:/ {print $3; exit}')
+    EXPECTED_WIDTH=$(awk -v n="$ANDROID_WIDTH" -v s="$ds" 'BEGIN { if (s <= 0) exit 1; printf "%.0f", n*s }') || return 1
+    EXPECTED_HEIGHT=$(awk -v n="$ANDROID_HEIGHT" -v s="$ds" 'BEGIN { if (s <= 0) exit 1; printf "%.0f", n*s }') || return 1
+    EXPECTED_SCALE=$ds
     if [ "$dw" = "$EXPECTED_WIDTH" ] && \
        [ "$dh" = "$EXPECTED_HEIGHT" ] && \
-       [ "$ds" = "$EXPECTED_SCALE" ] && \
        [ "$wm" = "${EXPECTED_WIDTH}x${EXPECTED_HEIGHT}" ]; then
         return 0
     fi
@@ -260,6 +265,7 @@ if [ "$ACTION" = "ensure" ] && ui_running && [ "$(lxc_state)" = "RUNNING" ]; the
     if android_ready; then
         ensure_props || exit 1
         if [ "$PROP_CHANGED" -eq 0 ] && verify_display; then
+            ensure_window_fullscreen || exit 1
             log "already full-screen (${EXPECTED_WIDTH}x${EXPECTED_HEIGHT}, scale $EXPECTED_SCALE)"
             show_summary
             exit 0
@@ -273,9 +279,11 @@ do_relaunch || {
     exit 1
 }
 
+ensure_window_fullscreen || exit 1
 if ! verify_display; then
     log "display not calibrated after first relaunch; retrying once"
     do_relaunch || exit 1
+    ensure_window_fullscreen || exit 1
     if ! verify_display; then
         log "check Phosh scale, guest composer and persistent size properties"
         show_summary >&2

@@ -21,6 +21,7 @@ Architecture: arm64
 Depends: ${misc:Depends},
          adaptation-daria-zahedan (= ${binary:Version}),
          bsdextrautils,
+         wlrctl,
          python3 (>= 3.11),
          ca-certificates
 Description: Daria Bond I (zahedan) & Volla Phone Quintus (algiz) adaptation configs
